@@ -8,9 +8,9 @@
 |---|---|---|
 | `preprocessing` | 按网格大小、单双面检查文件集合，校验 BMP 尺寸，返回灰度数组 | 倾斜校正、噪声处理 |
 | `features` | 按阈值将四条边转为位序列 | 墨迹投影、梯度、留白 |
-| `matching` | 方向评分协议、汉明距离、互为唯一最佳的候选 | 向量检索、候选重排和分数融合 |
+| `matching` | 汉明距离、互选候选、灰度及梯度接缝、投影距离与行距估计 | 双面分数融合 |
 | `models` | 四向 CNN 编码器、对称 InfoNCE、交叉注意力评分头 | 对接冻结视觉主干和训练权重 |
-| `optimization` | 单链校验、Held–Karp 开放路径最优与次优代价 | 分行、局部搜索 |
+| `optimization` | 单链校验、带位置代价的 Held–Karp、网格指派与错行修正 | 双面约束 |
 | `evaluation` | 按方向统计候选数 | 基于真值的邻接召回率和位置准确率 |
 | `utils` | 保存 UTF-8 JSON 报告 | 可视化和人工干预日志 |
 
@@ -21,6 +21,7 @@
 - `Matcher.predict(first, second, direction)` 输入面图编号，方向使用 `right` 或 `down`，分数越高越好。初始基线用负汉明距离，保留双方互为唯一最佳且两边均有墨迹的接缝。
 - `solve(tiles, pairs, config)` 接收面图字典、有向候选和配置，返回可写入 JSON 的字典。每对中的第二片位于第一片右侧或下方。任务一还利用全部面图计算完整的有向代价矩阵，保留非互选邻居。
 - `export(report_path, tiles, result)` 可选。任务一通过此函数保存并回读 PNG，写编号图和顺序表，返回文件清单与校验结果。详见 [任务一](task1.md)。
+- 任务二的 `result["order"]` 是二维编号列表。主流程用 SciPy 求解线性指派，深度学习实验单独复核行内接缝，见 [任务二](task2.md)。
 - 附件 5 暂按左右翻页检查另一面。水平接缝交换两片次序，垂直接缝保持次序。报告按面图计数，同一物理接缝可有两条记录。
 
 ## 如何新增实验
@@ -28,4 +29,4 @@
 1. 在对应工作区的 `experiments/` 中复制该任务的 `config.yaml`，保留默认配置用于回归测试。
 2. 分别传入 `--config` 和 `--output-dir`，将实验参数与结果一一对应。
 3. 在 `tests/` 为新增规则补充小样本测试，运行全套测试检查其他任务。
-4. 训练样本由 `training/generate_synthetic.py` 切分，`dataset.py` 提取相邻边带，`losses.py` 组合方向编码器和损失。交叉注意力层接收已带位置编码的图像块特征，当前仅测试前向计算。
+4. 训练样本由 `training/generate_synthetic.py` 切分，`dataset.py` 提取相邻边带，`losses.py` 组合方向编码器和损失。`training/text_lines.py` 为任务一和二的复核实验提供合成文字行。

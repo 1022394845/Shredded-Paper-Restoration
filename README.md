@@ -22,7 +22,7 @@ python -m venv .venv
 | 任务 | 输入 | 默认输出 | 当前实现 |
 |---|---|---|---|
 | 纵切 | 附件 1、2 | `outputs/task1/` | 全局最优排序、无损复原、接缝编号图、CSV 和逐像素校验 |
-| 单面网格 | 附件 3、4 | `outputs/task2/` | 左右、上下候选接缝，以及没有任何匹配的碎片 |
+| 单面网格 | 附件 3、4 | `outputs/task2/` | 横链指派、行距估计、二维排序、无损复原、编号图和矩阵 |
 | 双面网格 | 附件 5 | `outputs/task3/` | 校验 a/b 配对，筛出左右翻页假设下得到背面支持的接缝 |
 
 每个附件写一份 `attachmentN.json`，包含本次配置、图像数、分方向候选数、候选编号对和任务结果。再次运行会更新同名报告。保留对照实验时指定新输出目录，例如
@@ -39,9 +39,15 @@ python -m venv .venv
 
 安装下方的学习依赖后，可执行 `python -m work.task1_strip.experiments.verify_cnn`（使用项目虚拟环境）。该步骤用合成排版样本训练 CNN，独立复核两页右邻排名，写入 `cnn_check.json`。运行前请先复原两个附件。
 
+## 任务二复原结果
+
+执行 `python -m work.task2_grid.main` 后，打开 `outputs/task2/attachment3.png` 和 `attachment4.png`。同目录中的 `_grid.png` 逐片标注编号，`_order.csv` 保存 11 × 19 编号矩阵。
+
+安装学习依赖后可运行 `python -m work.task2_grid.experiments.verify_attention` 复核右邻排名。另可在完成任务一后运行 `python -m work.task2_grid.experiments.validate`，复测已知位置的切片并检查重新编号后的结果。详见 [任务二模型与结果](docs/task2.md)。
+
 ## 训练与测试
 
-基础流程使用 NumPy、Pillow 和 PyYAML。训练与交叉注意力自检需要 `ml` 可选依赖。Windows 下该依赖组也提供虚拟环境内的 VC++ 运行库。当前工作区已安装该组。
+基础流程使用 NumPy、SciPy、Pillow 和 PyYAML。训练与交叉注意力自检需要 `ml` 可选依赖。Windows 下该依赖组也提供虚拟环境内的 VC++ 运行库。当前工作区已安装该组。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[ml]"
@@ -60,4 +66,4 @@ OpenCV 和 OR-Tools 分别预留为 `vision` 和 `optimization` 可选依赖，�
 - `training/` 用于样本切分与训练，`checkpoints/` 保存后续训练权重，`outputs/` 存放运行报告。权重、报告和虚拟环境由 Git 忽略。
 - `data/` 存放原始附件，任务按只读方式加载。训练、验证与测试按源文档隔离。
 
-任务一已完成整页复原。任务二、三目前输出候选，二维全局排布与双面联合选面仍待实现。
+任务一和任务二已完成整页复原。任务三目前输出双面候选，联合选面与排布仍待实现。
