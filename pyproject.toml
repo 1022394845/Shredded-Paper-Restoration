@@ -7,7 +7,7 @@ name = "shredrestore"
 version = "0.1.0"
 description = "碎纸片拼接复原的共享工具与实验基线"
 requires-python = ">=3.11"
-dependencies = ["numpy>=1.26", "Pillow>=10", "PyYAML>=6"]
+dependencies = ["numpy>=1.26", "Pillow>=10.1", "PyYAML>=6"]
 
 [project.optional-dependencies]
 ml = ["torch>=2.2", "msvc-runtime>=14.3; sys_platform == 'win32'"]

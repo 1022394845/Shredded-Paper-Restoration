@@ -12,7 +12,7 @@ from .preprocessing import TaskConfig, load_tiles
 from .utils import write_report
 
 
-def run(entry: Path, solve, argv=None):
+def run(entry: Path, solve, argv=None, *, export=None):
     task = entry.resolve().parent
     root = task.parents[1]
     output = root / "outputs" / task.name.split("_")[0]
@@ -33,8 +33,11 @@ def run(entry: Path, solve, argv=None):
         report = {
             "task": task.name, "attachment": number, "config": asdict(config),
             "images": len(tiles), "candidate_counts": candidate_counts(pairs),
-            "pairs": pairs, "result": solve(list(tiles), pairs),
+            "pairs": pairs, "result": solve(tiles, pairs, config),
         }
         path = args.output_dir / f"{name}.json"
+        if export is not None:
+            args.output_dir.mkdir(parents=True, exist_ok=True)
+            report["artifacts"] = export(path, tiles, report["result"])
         write_report(path, report)
         print(f"{name} | {len(tiles)} 张 | {report['candidate_counts']} | {path}")

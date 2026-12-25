@@ -5,7 +5,7 @@ def other_side(piece):
     return piece[:-1] + {"a": "b", "b": "a"}[piece[-1]]
 
 
-def solve(ids, pairs):
+def solve(ids, pairs, config=None):
     supported = {}
     for direction, edges in pairs.items():
         lookup = set(edges)
