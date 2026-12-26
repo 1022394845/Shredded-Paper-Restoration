@@ -9,7 +9,6 @@ if os.name == "nt" and (scripts / "msvcp140.dll").is_file():
     # Windows 虚拟环境中的 msvc-runtime 将依赖放在 Scripts 下。
     _runtime = os.add_dll_directory(str(scripts))
 
-from .cnn_encoder import EdgeEncoder
 from .transformer import CrossAttentionScorer
 
-__all__ = ["EdgeEncoder", "CrossAttentionScorer"]
+__all__ = ["CrossAttentionScorer"]

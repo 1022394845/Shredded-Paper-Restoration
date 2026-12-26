@@ -5,8 +5,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
+import yaml
 from PIL import Image
 
+from shredrestore.matching import baseline
+from shredrestore.preprocessing import TaskConfig, load_tiles
 from shredrestore.runner import run
 from work.task1_strip import main as strip
 from work.task2_grid import main as grid
@@ -14,6 +17,9 @@ from work.task3_duplex import main as duplex
 
 
 class AttachmentTests(unittest.TestCase):
+    # 用户确认的五组回归参照。仅在测试里读取，不传给复原过程。
+    reference = json.loads(Path(__file__).with_name("reference_orders.json").read_text("utf-8"))
+
     def reports(self, module):
         with TemporaryDirectory() as tmp:
             run(Path(module.__file__), module.solve, ["--output-dir", tmp])
@@ -32,6 +38,7 @@ class AttachmentTests(unittest.TestCase):
                 report = json.loads((Path(tmp) / f"{name}.json").read_text("utf-8"))
                 result = report["result"]
                 order = result["order"]
+                self.assertEqual(order, self.reference[name])
                 self.assertEqual((order[0], order[-1]), (first, last))
                 self.assertEqual((result["cost"], result["gap"]), (cost, gap))
                 self.assertEqual(result["manual_interventions"], [])
@@ -69,6 +76,7 @@ class AttachmentTests(unittest.TestCase):
                 self.assertGreater(result["row_order_gap"], 0)
                 self.assertEqual(result["manual_interventions"], [])
                 order = result["order"]
+                self.assertEqual(order, self.reference[name])
                 self.assertEqual(np.shape(order), (11, 19))
                 self.assertEqual(sorted(np.ravel(order)), [f"{i:03d}" for i in range(209)])
                 self.assertEqual(np.shape(result["horizontal_costs"]), (11, 18))
@@ -91,7 +99,38 @@ class AttachmentTests(unittest.TestCase):
     def test_duplex(self):
         report, = self.reports(duplex)
         self.assertEqual(report["images"], 418)
+        self.assertEqual(report["result"]["order"], self.reference["attachment5"])
         self.assertEqual(report["candidate_counts"], {"right": 231, "down": 132})
         supported = report["result"]["supported"]
         self.assertEqual(len(supported["right"]), 136)
         self.assertEqual(len(supported["down"]), 68)
+
+    def test_renumbered_grids(self):
+        """重编号并随机交换双面后缀，求解完成后再映射回原始编号。"""
+        root = Path(__file__).resolve().parents[1]
+        for module in (grid, duplex):
+            path = Path(module.__file__).with_name("config.yaml")
+            cfg = TaskConfig(**yaml.safe_load(path.read_text(encoding="utf-8")))
+            count = cfg.rows * cfg.columns
+            for n in cfg.attachments:
+                with self.subTest(attachment=n):
+                    name = f"attachment{n}"
+                    tiles = load_tiles(root / "data" / name, cfg)
+                    rng = np.random.default_rng(2026)
+                    perm = rng.permutation(count)
+                    swaps = rng.integers(0, 2, count)
+                    mapping = {}
+                    for i, old in enumerate(perm):
+                        for k, side in enumerate("ab" if cfg.duplex else [""]):
+                            original = "ab"[k ^ swaps[i]] if cfg.duplex else ""
+                            mapping[f"{i:03d}{side}"] = f"{old:03d}{original}"
+                    shuffled = {new: tiles[old] for new, old in mapping.items()}
+                    order = module.solve(shuffled, baseline(shuffled, cfg), cfg)["order"]
+                    expected = self.reference[name]
+                    if cfg.duplex:
+                        self.assertIn(mapping[order["A"][0][0]], [p[0][0] for p in expected.values()])
+                        for face in order.values():
+                            restored = [[mapping[k] for k in row] for row in face]
+                            self.assertIn(restored, expected.values())
+                    else:
+                        self.assertEqual([[mapping[k] for k in row] for row in order], expected)

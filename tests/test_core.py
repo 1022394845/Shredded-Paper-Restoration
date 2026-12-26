@@ -7,8 +7,7 @@ import numpy as np
 from shredrestore.matching import EdgeMatcher, mutual_pairs
 from shredrestore.optimization import single_chain
 from shredrestore.preprocessing import TaskConfig, load_tiles
-from training.dataset import positive_bands
-from training.generate_synthetic import cut_grid
+from training.synthetic import cut_grid
 
 
 class CoreTests(unittest.TestCase):
@@ -36,9 +35,7 @@ class CoreTests(unittest.TestCase):
     def test_grid_and_neighbor_labels(self):
         page = np.arange(48).reshape(6, 8)
         grid = cut_grid(page, 2, 2)
-        a, b = positive_bands(grid, "right", width=1)
-        np.testing.assert_array_equal(a + 1, b)
-        a, b = positive_bands(grid, "down", width=1)
-        np.testing.assert_array_equal(a + 8, b)
+        np.testing.assert_array_equal(grid[:, 0, :, -1] + 1, grid[:, 1, :, 0])
+        np.testing.assert_array_equal(grid[0, :, -1, :] + 8, grid[1, :, 0, :])
         with self.assertRaises(ValueError):
             cut_grid(page, 2, 3)

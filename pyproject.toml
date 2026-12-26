@@ -5,14 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "shredrestore"
 version = "0.1.0"
-description = "碎纸片拼接复原的共享工具与实验基线"
+description = "基于自监督邻接学习与物理约束组合优化的碎纸片复原"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "Pillow>=10.1", "PyYAML>=6", "scipy>=1.11"]
 
 [project.optional-dependencies]
 ml = ["torch>=2.2", "msvc-runtime>=14.3; sys_platform == 'win32'"]
-vision = ["opencv-python-headless>=4.9"]
-optimization = ["ortools>=9.9"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

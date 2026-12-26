@@ -3,7 +3,7 @@
 import numpy as np
 
 from shredrestore.matching.grid import profile_distance, seam_cost, text_pitch
-from shredrestore.optimization.duplex import horizontal_paths, refine, row_order
+from shredrestore.optimization.duplex import IncompleteChains, horizontal_paths, refine, row_order
 
 
 def other_side(piece):
@@ -46,7 +46,7 @@ def solve(tiles, pairs, config, *, learned_cost=None):
     rev = np.arange(len(ids)) ^ 1
     right = seam_cost(ink)
     if learned_cost is not None:
-        # 复核实验按 sorted(tiles) 提供独立学习到的单面接缝代价。
+        # 双面重试时，按 sorted(tiles) 的顺序加入各面图的接缝代价。
         if learned_cost.shape != right.shape or not np.isfinite(learned_cost).all():
             raise ValueError("神经网络接缝代价应与全部面图一一对应")
         right += learned_cost
@@ -63,7 +63,7 @@ def solve(tiles, pairs, config, *, learned_cost=None):
         if chains is not None:
             break
     else:
-        raise ValueError("未得到完整等长双面行，请检查尺寸、方向及边界质量")
+        raise IncompleteChains("未得到完整等长双面行，请检查尺寸、方向及边界质量")
     grid, cost, gap = row_order(chains, down, profiles, mask, pitch)
     changes = refine(grid, horizontal, vertical, margin)
     back = grid[:, ::-1] ^ 1

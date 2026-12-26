@@ -4,6 +4,10 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 
+class IncompleteChains(ValueError):
+    """常规指派未能覆盖所有实体并组成等长行。"""
+
+
 def horizontal_paths(cost, margin, rows, columns):
     """把每个实体的两个物理侧边各用一次，抽取互不相交的横链。"""
     count = 2 * rows * columns

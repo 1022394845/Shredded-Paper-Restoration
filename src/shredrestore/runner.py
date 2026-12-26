@@ -6,22 +6,25 @@ from pathlib import Path
 
 import yaml
 
-from .evaluation import candidate_counts
 from .matching import baseline
 from .preprocessing import TaskConfig, load_tiles
+from .review import Reviewer, preview, solve_with_recovery
 from .utils import write_report
 
 
 def run(entry: Path, solve, argv=None, *, export=None):
     task = entry.resolve().parent
     root = task.parents[1]
-    output = root / "outputs" / task.name.split("_")[0]
+    output = root / "outputs" / "release" / task.name.split("_")[0]
     parser = argparse.ArgumentParser(description=task.name)
     parser.add_argument("--config", type=Path, default=task / "config.yaml")
     parser.add_argument("--attachment", type=int, help="只运行配置中的一个附件")
     parser.add_argument("--data-dir", type=Path, default=root / "data")
     parser.add_argument("--output-dir", type=Path, default=output)
+    parser.add_argument("--review", choices=("auto", "required", "off"), default="auto")
+    parser.add_argument("--checkpoint", type=Path, default=root / "checkpoints/review.pt")
     args = parser.parse_args(argv)
+    reviewer = Reviewer(args.review, args.checkpoint)
     config = TaskConfig(**yaml.safe_load(args.config.read_text(encoding="utf-8")))
     if args.attachment is not None and args.attachment not in config.attachments:
         parser.error(f"可选附件为 {config.attachments}")
@@ -32,12 +35,17 @@ def run(entry: Path, solve, argv=None, *, export=None):
         pairs = baseline(tiles, config)
         report = {
             "task": task.name, "attachment": number, "config": asdict(config),
-            "images": len(tiles), "candidate_counts": candidate_counts(pairs),
-            "pairs": pairs, "result": solve(tiles, pairs, config),
+            "images": len(tiles),
+            "candidate_counts": {d: len(edges) for d, edges in pairs.items()},
+            "pairs": pairs, "result": solve_with_recovery(
+                solve, tiles, pairs, config, lambda: reviewer.models
+            ),
         }
         path = args.output_dir / f"{name}.json"
+        report["review"] = reviewer(tiles, report["result"], pairs, config)
         if export is not None:
             args.output_dir.mkdir(parents=True, exist_ok=True)
             report["artifacts"] = export(path, tiles, report["result"])
+            preview(path.with_name(f"{name}_review.png"), tiles, report["review"])
         write_report(path, report)
-        print(f"{name} | {len(tiles)} 张 | {report['candidate_counts']} | {path}")
+        print(f"{name} | {len(tiles)} 张 | 复核 {report['review']['status']} | {path}")

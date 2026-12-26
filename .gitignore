@@ -7,7 +7,6 @@ dist/
 .pytest_cache/
 .ruff_cache/
 .coverage
-outputs/*/*
-!outputs/*/.gitkeep
+outputs/
 checkpoints/*
-!checkpoints/.gitkeep
+!checkpoints/review.pt

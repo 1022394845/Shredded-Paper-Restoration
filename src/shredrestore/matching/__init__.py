@@ -2,10 +2,18 @@
 
 from typing import Protocol
 
-from shredrestore.features import edge_bits
+import numpy as np
 
 OPPOSITE = {"right": "left", "down": "up"}
 Pair = tuple[str, str]
+
+
+def edge_bits(tile: np.ndarray, threshold: int) -> dict[str, int]:
+    edges = {"left": tile[:, 0], "right": tile[:, -1], "up": tile[0], "down": tile[-1]}
+    return {
+        side: int.from_bytes(np.packbits(line < threshold).tobytes(), "big")
+        for side, line in edges.items()
+    }
 
 
 class Matcher(Protocol):
