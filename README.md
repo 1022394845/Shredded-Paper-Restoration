@@ -23,7 +23,7 @@ python -m venv .venv
 |---|---|---|---|
 | 纵切 | 附件 1、2 | `outputs/task1/` | 全局最优排序、无损复原、接缝编号图、CSV 和逐像素校验 |
 | 单面网格 | 附件 3、4 | `outputs/task2/` | 横链指派、行距估计、二维排序、无损复原、编号图和矩阵 |
-| 双面网格 | 附件 5 | `outputs/task3/` | 校验 a/b 配对，筛出左右翻页假设下得到背面支持的接缝 |
+| 双面网格 | 附件 5 | `outputs/task3/` | 实体配对、行序与选面联合优化、两面无损复原及坐标对照表 |
 
 每个附件写一份 `attachmentN.json`，包含本次配置、图像数、分方向候选数、候选编号对和任务结果。再次运行会更新同名报告。保留对照实验时指定新输出目录，例如
 
@@ -44,6 +44,12 @@ python -m venv .venv
 执行 `python -m work.task2_grid.main` 后，打开 `outputs/task2/attachment3.png` 和 `attachment4.png`。同目录中的 `_grid.png` 逐片标注编号，`_order.csv` 保存 11 × 19 编号矩阵。
 
 安装学习依赖后可运行 `python -m work.task2_grid.experiments.verify_attention` 复核右邻排名。另可在完成任务一后运行 `python -m work.task2_grid.experiments.validate`，复测已知位置的切片并检查重新编号后的结果。详见 [任务二模型与结果](docs/task2.md)。
+
+## 任务三复原结果
+
+执行 `python -m work.task3_duplex.main` 后，打开 `outputs/task3/attachment5_A.png` 和 `attachment5_B.png`。两面按正常阅读方向显示。A、B 表示整页的两面，文件后缀 a、b 仅区分同一片的两个扫描面。用 `attachment5_pairs.csv` 可按编号查找两面的坐标。
+
+运行 `python -m work.task3_duplex.experiments.verify_attention` 可对所有跨实体横向候选进行神经网络评分并重新拼接。运行 `python -m work.task3_duplex.experiments.validate` 可检查随机重编号、后缀交换和双面重切，需先生成任务一、二的英文复原页。详见 [任务三模型与结果](docs/task3.md)。
 
 ## 训练与测试
 
@@ -66,4 +72,4 @@ OpenCV 和 OR-Tools 分别预留为 `vision` 和 `optimization` 可选依赖，�
 - `training/` 用于样本切分与训练，`checkpoints/` 保存后续训练权重，`outputs/` 存放运行报告。权重、报告和虚拟环境由 Git 忽略。
 - `data/` 存放原始附件，任务按只读方式加载。训练、验证与测试按源文档隔离。
 
-任务一和任务二已完成整页复原。任务三目前输出双面候选，联合选面与排布仍待实现。
+三个任务均已实现整页复原。原附件不含标准位置矩阵，实验中的像素回验、稳定性与模型一致率分别报告。
